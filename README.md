@@ -1,9 +1,11 @@
 # Azure Service Operations Lab
 
+[Service preview · v0.1.0-preview.1](https://github.com/pouriajamali/azure-service-operations-lab/releases/tag/v0.1.0-preview.1) · Maintained by [Pouria Jamali](https://github.com/pouriajamali) · [MIT](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 A small .NET service for inspecting the parts of a deployment that a successful
 build cannot verify: secret delivery, readiness, request logs and revision rollback.
 
-**Current boundary:** the API and verification harness run locally and in CI.
+**Current boundary:** the API and verification harness run locally.
 The Azure templates and runbook are provided for a future deployment. No Azure
 subscription or live cloud endpoint has been used for this preview.
 
@@ -77,3 +79,7 @@ are per replica; this is not a distributed admission protocol or production trad
 service. Templates compiling and CI passing do not establish practical Azure
 operations experience. See [evidence requirements](docs/EVIDENCE.md) and
 [release notes](CHANGELOG.md).
+
+The [MIT license](LICENSE) covers the original project code and documentation by Pouria Jamali. External services, dependencies and third-party materials retain their own terms.
+
+GitHub Actions is disabled. Workflow links describe earlier runs or configuration. Use the local checks above for this revision.
