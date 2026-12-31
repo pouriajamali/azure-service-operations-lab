@@ -1,19 +1,65 @@
 # Azure Service Operations Lab
 
-[Service preview · v0.1.0-preview.1](https://github.com/pouriajamali/azure-service-operations-lab/releases/tag/v0.1.0-preview.1) · Maintained by [Pouria Jamali](https://github.com/pouriajamali) · [MIT](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Local rollback · v0.2.0-preview.1](https://github.com/pouriajamali/azure-service-operations-lab/releases/tag/v0.2.0-preview.1) · Author and maintainer [Pouria Jamali](https://github.com/pouriajamali) · [MIT](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-A small .NET service for inspecting the parts of a deployment that a successful
-build cannot verify: secret delivery, readiness, request logs and revision rollback.
+**Which revision served the first read after a timeout?** This offline lab lets
+.NET developers trace six HTTP requests across two local ASP.NET Core processes.
+The client switches to a candidate revision, observes a 504, then checks the
+original revision before sending the next read. Each row in the JSON report
+matches a request in the serving process's log.
 
-**Current boundary:** the API and verification harness run locally.
-The Azure templates and runbook are provided for a future deployment. No Azure
-subscription or live cloud endpoint has been used for this preview.
+## Quickstart
 
-## Run locally
-
-Requires the .NET 10 SDK and Python 3.10+. No external NuGet packages or cloud credentials.
+From the extracted source root, use the .NET 10 SDK and Python 3.10+.
+The scripts use the standard library and the SDK's local framework packs.
+No cloud login, Docker, external NuGet feed or Python packages are required.
 
 ```sh
+python scripts/rollback.py
+python scripts/rollback.py --healthy
+```
+
+### Request sequence with the delayed read
+
+```mermaid
+sequenceDiagram
+    participant C as Local client
+    participant A as v1
+    participant B as v2
+    C->>A: Check build and readiness
+    C->>A: Reads 1 and 2
+    A-->>C: 200 twice
+    C->>B: Check build and readiness
+    C->>B: Read 3
+    B-->>C: 200
+    C->>B: Read 4 with 1000 ms delay
+    B-->>C: 504 after read budget expires
+    C->>A: Recheck build and readiness
+    C->>A: Reads 5 and 6
+    A-->>C: 200 twice
+```
+
+| Run | Reads 1–2 | Read 3 | Read 4 | Reads 5–6 |
+| --- | --- | --- | --- | --- |
+| Default | v1 · 200 | v2 · 200 | v2 · 504 | v1 · 200 |
+| `--healthy` | v1 · 200 | v2 · 200 | v2 · 200 | v2 · 200 |
+
+Exit 0 means the observed sequence and log checks matched the selected
+scenario, including the expected 504. A nonzero exit means verification or
+setup failed. Redirect stdout to save the JSON. Build messages go to stderr.
+
+The two builds use the same service code with distinct version metadata.
+The client injects the delay into one request. Routing is local and sequential.
+Azure deployment, ingress and live rollback remain untested. See the
+[upgrade and report guide](docs/LOCAL-ROLLBACK.md) and
+[previous service preview](https://github.com/pouriajamali/azure-service-operations-lab/releases/tag/v0.1.0-preview.1).
+
+## Additional local checks
+
+The last command also requires PowerShell 7.
+
+```sh
+python tests/test_rollback.py
 dotnet run --project tests/Verify -c Release
 dotnet publish src/Api -c Release -o artifacts/api --no-self-contained
 python scripts/http_check.py --dll artifacts/api/Api.dll
@@ -37,7 +83,7 @@ dotnet run --project src/Api -c Release
 Open `/version`, `/health/live`, `/health/ready`, `/api/reference`, or
 `/api/reference?delayMs=1000`. The final request should return 504. Stop with Ctrl+C.
 
-## Deployment shape
+## Azure deployment design (untested in the cloud)
 
 ```mermaid
 flowchart LR

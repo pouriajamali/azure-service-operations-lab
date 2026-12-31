@@ -6,3 +6,4 @@ artifacts/
 *.local.bicepparam
 *.env
 infra/*.json
+__pycache__/

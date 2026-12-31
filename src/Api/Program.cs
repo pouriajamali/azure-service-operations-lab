@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Threading.RateLimiting;
 using Operations;
 
@@ -14,6 +15,7 @@ builder.Services.AddRateLimiter(options =>
         _ => new ConcurrencyLimiterOptions { PermitLimit = 4, QueueLimit = 0 }));
 });
 var app = builder.Build();
+var build = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 app.Use(async (context, next) =>
 {
     var started = Stopwatch.GetTimestamp();
@@ -40,7 +42,7 @@ app.MapGet("/health/ready", (IConfiguration config) =>
         ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503));
 app.MapGet("/version", (IConfiguration config) => Results.Ok(new
 {
-    version = "0.1.0-preview.1", revision = config["CONTAINER_APP_REVISION"] ?? "local",
+    version = build.Split('+')[0], build, revision = config["CONTAINER_APP_REVISION"] ?? "local",
     sourceCommit = config["SOURCE_COMMIT"] ?? "unrecorded", mode = "synthetic-read-only"
 }));
 app.MapGet("/api/reference", async (int? delayMs, BoundedReadService reads, HttpContext context) =>
